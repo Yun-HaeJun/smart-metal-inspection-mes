@@ -1,0 +1,37 @@
+# Python & Virtual Environment
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Datasets (MVTec AD raw images)
+data/mvtec_ad/*
+!data/mvtec_ad/.gitkeep
+
+# Trained Models & Memory Banks (Large binaries)
+vision_engine/models/*
+!vision_engine/models/.gitkeep
+*.onnx
+*.pth
+*.pt
+*.pkl
+
+# Runtime DB, Logs & Captured Snapshots
+*.db
+*.sqlite3
+*.log
+mes_server/static/snapshots/*
+!mes_server/static/snapshots/.gitkeep
+reports/
+
+# Environment & Secrets
+.env
+.env.local
+
+# IDE & OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
