@@ -3,7 +3,7 @@
 ## 1. 전체 데이터 흐름
 ```text
 [MVTec AD metal_nut]
-        │ (0.5–1.0s 간격 투입 시뮬레이션)
+        │ (0.5–1.5s 간격 투입 시뮬레이션)
         ▼
 [vision_engine/infer_simulator.py]
   ├─ OpenCV 전처리 (CLAHE + ROI)
@@ -27,16 +27,16 @@
 ### ① 검사 결과 (`factory/line01/vision/result`)
 ```json
 {
-  "part_id": "MN-20261209-0001",
-  "timestamp": "2026-12-09T14:30:05.120",
+  "part_id": "MN-20261211-0001",
+  "timestamp": "2026-12-11T10:30:05.120",
   "verdict": "NG",
-  "anomaly_score": 0.842,
-  "threshold_review": 0.45,
-  "threshold_ng": 0.65,
-  "latency_ms": 42.3,
+  "anomaly_score": 0.1425,
+  "threshold_review": 0.0677,
+  "threshold_ng": 0.0927,
+  "latency_ms": 75.2,
   "defect_hint": "scratch",
-  "raw_img_url": "/snapshots/MN-20261209-0001_raw.png",
-  "heatmap_url": "/snapshots/MN-20261209-0001_heat.png"
+  "raw_img_url": "/snapshots/MN-20261211-0001_raw.png",
+  "heatmap_url": "/snapshots/MN-20261211-0001_heat.png"
 }
 ```
 
@@ -44,10 +44,11 @@
 ```json
 {
   "status": "RUNNING",
-  "fps": 18.5,
-  "threshold_review": 0.45,
-  "threshold_ng": 0.65,
-  "model": "patchcore_wrn50_onnx"
+  "fps": 13.3,
+  "threshold_review": 0.0677,
+  "threshold_ng": 0.0927,
+  "model": "patchcore_resnet34_onnx",
+  "timestamp": "2026-12-11T10:30:05"
 }
 ```
 
@@ -55,12 +56,12 @@
 ```json
 {
   "command": "SET_THRESHOLD",
-  "threshold_review": 0.40,
-  "threshold_ng": 0.60
+  "threshold_review": 0.0650,
+  "threshold_ng": 0.0900
 }
 ```
 - 지원 `command`: `SET_THRESHOLD`, `PAUSE`, `RESUME`
 
 ## 3. SQLite 스키마 (`mes_server/mes.db`)
-- **`inspections` 테이블:** `id`, `part_id`, `timestamp`, `verdict` (`OK`/`REVIEW`/`NG`), `anomaly_score`, `latency_ms`, `raw_img_url`, `heatmap_url`, `operator_note`
+- **`inspections` 테이블:** `id`, `part_id`, `timestamp`, `verdict` (`OK`/`REVIEW`/`NG`), `anomaly_score`, `threshold_review`, `threshold_ng`, `latency_ms`, `defect_hint`, `raw_img_url`, `heatmap_url`, `operator_note`
 - **`control_logs` 테이블:** `id`, `timestamp`, `command`, `payload_json`
