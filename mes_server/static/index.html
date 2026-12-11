@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Metal Inspection Mini MES</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --danger: #dc2626;
+      --review: #92400e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { font-size: 0.85rem; color: var(--muted); }
+
+    .status-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      padding: 5px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .pill.ok { border-color: var(--primary); color: var(--primary); }
+    .pill.danger { border-color: var(--danger); color: var(--danger); }
+    .pill.muted { color: var(--muted); }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px 28px 40px; }
+
+    /* 상단 주요 탭 */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      padding: 12px 22px;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* KPI 카드 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .kpi-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
+    .kpi-value.primary { color: var(--primary); }
+    .kpi-value.danger { color: var(--danger); }
+    .kpi-value.review { color: var(--review); }
+
+    /* 레이아웃 */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+    }
+    .section-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 이미지 비교 뷰어 */
+    .img-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .img-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #f1f5f9;
+      text-align: center;
+    }
+    .img-box img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      display: block;
+    }
+    .img-caption {
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 6px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+      color: var(--muted);
+    }
+    .meta-row strong { color: var(--text); }
+
+    /* 판정 표시 (과한 배경 채움 대신 밑줄/테두리 강조) */
+    .verdict {
+      display: inline-block;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 2px 6px;
+      border-bottom: 2px solid transparent;
+    }
+    .verdict.OK { color: var(--primary); border-bottom-color: var(--primary); }
+    .verdict.REVIEW { color: var(--review); border-bottom-color: var(--review); }
+    .verdict.NG { color: var(--danger); border-bottom-color: var(--danger); }
+
+    /* 캔버스 차트 */
+    .chart-wrap { width: 100%; }
+    canvas#score-chart {
+      width: 100%;
+      height: 240px;
+      display: block;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    .legend {
+      display: flex;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    /* 테이블 & 필터 */
+    .toolbar { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn.primary { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+    .btn.primary:hover { opacity: 0.92; }
+    .btn.danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
+    .btn.active { border-color: var(--primary); color: var(--primary); }
+
+    .table-wrap { max-height: 460px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; background: var(--surface); }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 700; position: sticky; top: 0; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #f8fafc; }
+
+    /* 폼 요소 */
+    .form-group { margin-top: 12px; }
+    .form-group label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 5px; }
+    input[type="number"], input[type="text"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    .inline-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .feedback { margin-top: 10px; font-size: 0.85rem; color: var(--primary); min-height: 20px; }
+    .empty-state { color: var(--muted); font-size: 0.9rem; padding: 28px 0; text-align: center; }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Smart Metal Inspection · Mini MES</h1>
+      <p>Line 01 정밀 금속 부품 외관 검사 관제 (PatchCore ONNX + MQTT 로컬 연동)</p>
+    </div>
+    <div class="status-group">
+      <span id="badge-ws" class="pill muted">WebSocket 연결 중...</span>
+      <span id="badge-engine" class="pill muted">엔진 상태: OFFLINE</span>
+      <span id="header-meta" class="pill muted">임계치 - / -</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="live">실시간 관제</button>
+      <button class="tab-btn" data-tab="history">검사 이력 · 재판정</button>
+      <button class="tab-btn" data-tab="control">원격 제어 · 로그</button>
+    </nav>
+
+    <!-- 탭 1: 실시간 관제 -->
+    <section id="tab-live" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">총 검사 수량</div>
+          <div id="kpi-total" class="kpi-value">0</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">양품률 (OK)</div>
+          <div id="kpi-yield" class="kpi-value primary">0.0%</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">재확인 대기 (REVIEW)</div>
+          <div id="kpi-review" class="kpi-value review">0</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">자동 배출 (NG)</div>
+          <div id="kpi-ng" class="kpi-value danger">0</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">평균 추론 지연</div>
+          <div id="kpi-latency" class="kpi-value">0.0 ms</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="section-title">
+            <span>최신 검사 부품 스냅샷</span>
+            <span id="live-verdict" class="verdict">대기 중</span>
+          </div>
+          <div class="meta-row">
+            <span>ID: <strong id="live-part-id">-</strong></span>
+            <span>이상 점수: <strong id="live-score">-</strong></span>
+            <span>지연: <strong id="live-latency">-</strong></span>
+            <span>힌트: <strong id="live-hint">-</strong></span>
+            <span>시각: <strong id="live-time">-</strong></span>
+          </div>
+          <div class="img-pair">
+            <div class="img-box">
+              <img id="live-raw-img" alt="전처리 원본 이미지" />
+              <div class="img-caption">전처리 원본 (CLAHE)</div>
+            </div>
+            <div class="img-box">
+              <img id="live-heat-img" alt="결함 히트맵 이미지" />
+              <div class="img-caption">PatchCore 결함 히트맵</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">
+            <span>최근 30건 이상 점수 추이</span>
+            <span style="font-size:0.8rem; color:var(--muted);">실시간 스트림</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="score-chart" width="600" height="240"></canvas>
+          </div>
+          <div class="legend">
+            <span>― 이상 점수</span>
+            <span style="color:var(--review);">-- REVIEW 기준선</span>
+            <span style="color:var(--danger);">-- NG 기준선</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 탭 2: 검사 이력 · 재판정 -->
+    <section id="tab-history" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="section-title">
+            <span>검사 이력 (최근 50건)</span>
+            <button id="btn-refresh-history" class="btn">새로고침</button>
+          </div>
+          <div class="toolbar">
+            <button class="btn filter-btn active" data-filter="ALL">전체</button>
+            <button class="btn filter-btn" data-filter="NG">NG</button>
+            <button class="btn filter-btn" data-filter="REVIEW">REVIEW</button>
+            <button class="btn filter-btn" data-filter="OK">OK</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>부품 ID</th>
+                  <th>판정</th>
+                  <th>점수</th>
+                  <th>지연(ms)</th>
+                  <th>작업자 메모</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title"><span>부품 상세 · 작업자 재판정</span></div>
+          <div id="detail-empty" class="empty-state">
+            좌측 목록에서 부품을 선택하면 원본/히트맵과 재판정 입력창이 표시됩니다.
+          </div>
+          <div id="detail-box" style="display:none;">
+            <div class="meta-row">
+              <span>부품 ID: <strong id="detail-part-id">-</strong></span>
+              <span id="detail-meta">-</span>
+            </div>
+            <div class="img-pair">
+              <div class="img-box">
+                <img id="detail-raw-img" alt="선택 부품 원본" />
+                <div class="img-caption">전처리 원본</div>
+              </div>
+              <div class="img-box">
+                <img id="detail-heat-img" alt="선택 부품 히트맵" />
+                <div class="img-caption">결함 히트맵</div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="detail-verdict-select">최종 판정 확정 (REVIEW 재검토 반영)</label>
+              <select id="detail-verdict-select">
+                <option value="OK">OK (양품 확정)</option>
+                <option value="REVIEW">REVIEW (재확인 유지)</option>
+                <option value="NG">NG (불량 확정)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="detail-note-input">작업자 조치 메모</label>
+              <textarea id="detail-note-input" rows="2" placeholder="예: 표면 미세 반사광으로 육안 확인 결과 양품 확정"></textarea>
+            </div>
+            <div class="form-group">
+              <button id="btn-save-note" class="btn primary">재판정 · 메모 저장</button>
+            </div>
+            <div id="detail-feedback" class="feedback"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 탭 3: 원격 제어 · 로그 -->
+    <section id="tab-control" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="section-title"><span>MQTT 라인 원격 제어</span></div>
+          <div class="meta-row">
+            <span>현재 상태: <strong id="ctrl-engine-status">OFFLINE</strong></span>
+            <span>REVIEW: <strong id="ctrl-cur-review">-</strong></span>
+            <span>NG: <strong id="ctrl-cur-ng">-</strong></span>
+          </div>
+          <div class="toolbar">
+            <button id="btn-pause" class="btn danger">라인 일시정지 (PAUSE)</button>
+            <button id="btn-resume" class="btn primary">라인 재개 (RESUME)</button>
+          </div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+          <div class="inline-fields">
+            <div class="form-group">
+              <label for="input-review">REVIEW 임계치</label>
+              <input id="input-review" type="number" step="0.001" value="0.0677" />
+            </div>
+            <div class="form-group">
+              <label for="input-ng">NG 임계치</label>
+              <input id="input-ng" type="number" step="0.001" value="0.0927" />
+            </div>
+          </div>
+          <div class="form-group">
+            <button id="btn-set-threshold" class="btn primary">임계치 즉시 적용 (SET_THRESHOLD)</button>
+          </div>
+          <div id="ctrl-feedback" class="feedback"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">
+            <span>원격 제어 이력 (control_logs)</span>
+            <button id="btn-refresh-logs" class="btn">새로고침</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>시각</th>
+                  <th>명령</th>
+                  <th>파라미터</th>
+                </tr>
+              </thead>
+              <tbody id="control-log-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
